@@ -81,6 +81,49 @@
             50% { opacity: 1; }
         }
 
+        /* Music hint - notification */
+        .music-hint {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: linear-gradient(135deg, rgba(255, 64, 129, 0.95), rgba(233, 30, 99, 0.95));
+            color: white;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-family: Arial, sans-serif;
+            font-size: 0.9rem;
+            text-align: center;
+            opacity: 0;
+            transition: all 0.5s ease;            
+            overflow: hidden;
+            z-index: 2000;
+            box-shadow: 0 4px 20px rgba(255, 64, 129, 0.5);
+            pointer-events: auto;
+            cursor: pointer;
+        }
+
+        .music-hint.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+            animation: musicHintBounce 2s ease-in-out infinite;
+        }
+
+        @keyframes musicHintBounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-5px); }
+        }
+
+        .music-hint .music-note {
+            display: inline-block;
+            animation: musicNoteBounce 0.6s ease-in-out infinite alternate;
+        }
+
+        @keyframes musicNoteBounce {
+            0% { transform: translateY(0) rotate(-10deg); }
+            100% { transform: translateY(-5px) rotate(10deg); }
+        }
+
         /* ==================== ENVELOPE (LARGER SIZE) ==================== */
         .envelope-container {
             position: fixed;
@@ -141,10 +184,11 @@
         /* Envelope flap */
         .envelope-flap {
             position: absolute;
+            top: 0px;
             width: 100%;
             height: 100%;
-            background: linear-gradient(135deg, #fff 0%, #f5f5f5 100%);
-            clip-path: polygon(0 0, 50% 45%, 100% 0);
+            background: linear-gradient(135deg, #fff 0%, #dbd6d6 100%);
+            clip-path: polygon(0 0, 50% 55%, 100% 0);
             transform-origin: top center;
             transition: transform 1.2s cubic-bezier(0.4, 0, 0.2, 1);
             z-index: 3;
@@ -160,7 +204,7 @@
             width: 100%;
             height: 100%;
             background: linear-gradient(135deg, rgba(255,235,235,0.5) 0%, rgba(255,245,245,0.5) 100%);
-            clip-path: polygon(0 0, 50% 45%, 100% 0);
+            clip-path: polygon(0 0, 50% 55%, 100% 0);
         }
 
         .envelope-container.opened .envelope-flap {
@@ -332,11 +376,13 @@
             left: 50%;
             transform: translate(-50%, -50%) scale(0);
             width: 600px;
-            height: 450px;
+            height: auto;
             max-width: 90vw;
             max-height: 85vh;
+            min-height: 200px;
             background: linear-gradient(135deg, #fff9f0 0%, #fff 50%, #fff9f0 100%);
             border-radius: 20px;
+            z-index: 100;
             padding: 35px;
             box-shadow: 0 20px 60px rgba(255, 64, 129, 0.3);
             z-index: 300;
@@ -751,15 +797,14 @@
 
         /* ==================== NEON TEXT ==================== */
         .neon-love-text {
-            position: fixed;
-            top: calc(50% - 245px);  /* Right above the final love letter (letter height: 450px, top edge at calc(50% - 225px)) */
-            left: 50%;
-            transform: translateX(-50%);
+            position: relative;
+            margin-top: 0;
+            margin-bottom: 20px;
             font-size: 2.5rem;
             font-weight: bold;
             color: #ff4081;
             text-align: center;
-            z-index: 400;
+            z-index: 1;
             pointer-events: none;
             opacity: 0;
             transition: opacity 1s ease;
@@ -800,15 +845,10 @@
 
         /* ==================== RESPONSIVE DESIGN FOR MOBILE ==================== */
         @media (max-width: 768px) {
-            /* Neon text - outside above final letter on mobile */
+            /* Neon text - inside letter on mobile */
             .neon-love-text {
-                position: fixed !important;
-                top: calc(50% - 35vh + 81px) !important;
-                left: 50% !important;
-                transform: translateX(-50%) !important;
-                font-size: 1.1rem;
-                z-index: 336;
-                text-align: center;
+                font-size: 1.3rem;
+                margin-bottom: 15px;
             }
 
             /* Final love letter layout on mobile */
@@ -868,8 +908,9 @@
                 width: 90vw;
                 max-width: 400px;
                 height: auto;
-                max-height: 70vh;
+                max-height: 80vh;
                 padding: 25px 20px;
+                overflow-y: auto;
             }
 
             .final-love-letter .letter-text {
@@ -921,6 +962,9 @@
             .final-love-letter {
                 width: 95vw;
                 padding: 20px 15px;
+                height: auto;
+                max-height: 85vh;
+                overflow-y: auto;
             }
 
             .final-love-letter .letter-text {
@@ -954,7 +998,7 @@
 </head>
 <body>
     <!-- Background Music -->
-    <audio id="bgMusic" loop>
+    <audio id="bgMusic" loop autoplay>
         <source src="music.mp3" type="audio/mpeg">
     </audio>
 
@@ -962,6 +1006,11 @@
 
     <!-- Hint -->
     <div class="hint" id="hint">Nhấn vào trái tim để thấy phép màu!</div>
+
+    <!-- Music Hint -->
+    <div class="music-hint" id="musicHint">
+        <span class="music-note">🎵</span> Click vào trang để bật nhạc <span class="music-note">🎵</span>
+    </div>
 
     <!-- Envelope -->
     <div class="envelope-container" id="envelopeContainer">
@@ -984,9 +1033,8 @@
     </div>
 
     <!-- Final love letter display -->
-    <!-- Neon Love Text (Desktop: above letter, Mobile: outside above letter) -->
-    <div class="neon-love-text" id="neonLoveText">💕 Mừng em 8/3 ngọt ngào 💕</div>
     <div class="final-love-letter" id="finalLoveLetter">
+        <div class="neon-love-text" id="neonLoveText">💕 Mừng em 8/3 ngọt ngào 💕</div>
         <div class="letter-text" id="finalText">Loading...</div>
     </div>
 
@@ -1113,7 +1161,7 @@
         const neonText = '💕 Mừng em 8/3 ngọt ngào 💕';  // ← Thay đổi chữ neon ở đây
 
         // Nội dung giấy nhắn nhủ (khoảng 10 dòng)
-        const loveLetterContent = `
+       const loveLetterContent = `
         Gửi đến cô gái đặc biệt của anh <span class='heart'>💕</span><br>
         Có thể chúng ta chưa đi cùng nhau quá lâu,<br>
         nhưng từng khoảnh khắc bên em đều rất đáng nhớ.<br>
@@ -1308,7 +1356,7 @@
                             // MOBILE: Position all 3 photos at the top in a single horizontal row
                             // All photos at top, in one row, evenly spaced
 
-                            const topMargin = 80;   // Push down from top
+                            const topMargin = 120;   // Push down from top
                             const sideMargin = 60;  // Shift right
                             const minPhotoGap = 30;  // Minimum gap between photos
                             const availableSpace = window.innerWidth - (sideMargin * 2) - (photoWidth * 3);
@@ -1645,7 +1693,9 @@
         // Play background music
         const bgMusic = document.getElementById('bgMusic');
         const musicToggle = document.getElementById('musicToggle');
+        const musicHint = document.getElementById('musicHint');
         let musicPlaying = false;
+        let musicMuted = true; // Start muted
 
         function toggleMusic() {
             if (musicPlaying) {
@@ -1655,28 +1705,79 @@
                 musicPlaying = false;
             } else {
                 bgMusic.volume = 0.6;
+                bgMusic.muted = false;
+                musicMuted = false;
                 bgMusic.play().then(() => {
                     musicToggle.classList.add('playing');
                     musicToggle.classList.remove('muted');
                     musicPlaying = true;
+                    hideMusicHint();
                 }).catch(error => {
                     console.log('Error playing music:', error);
                 });
             }
         }
 
-        // Try to play music when page loads
-        function playMusic() {
-            if (musicPlaying) return;
+        // Show music hint
+        function showMusicHint() {
+            if (musicHint) {
+                musicHint.classList.add('show');
+            }
+        }
 
-            bgMusic.volume = 0.6;
-            bgMusic.play().then(() => {
-                musicToggle.classList.add('playing');
+        // Hide music hint
+        function hideMusicHint() {
+            if (musicHint) {
+                musicHint.classList.remove('show');
+            }
+        }
+
+        // Unmute music on user interaction (first click/touch)
+        function unmuteMusic() {
+            if (musicMuted && bgMusic.paused === false) {
+                bgMusic.muted = false;
+                bgMusic.volume = 0.6;
+                musicMuted = false;
                 musicPlaying = true;
-                console.log('Music started!');
-            }).catch(error => {
-                console.log('Auto-play prevented:', error);
-            });
+                musicToggle.classList.add('playing');
+                musicToggle.classList.remove('muted');
+                console.log('Music unmuted!');
+                hideMusicHint();
+            } else if (bgMusic.paused) {
+                // If music is paused, try to play
+                bgMusic.muted = false;
+                bgMusic.volume = 0.6;
+                bgMusic.play().then(() => {
+                    musicMuted = false;
+                    musicPlaying = true;
+                    musicToggle.classList.add('playing');
+                    musicToggle.classList.remove('muted');
+                    hideMusicHint();
+                }).catch(() => {
+                    showMusicHint();
+                });
+            }
+        }
+
+        // Check if music started with autoplay muted
+        function checkMusicStatus() {
+            setTimeout(() => {
+                if (!bgMusic.paused) {
+                    // Music is playing (muted)
+                    console.log('Autoplay started (muted)');
+                    musicMuted = true;
+                    showMusicHint();
+                } else {
+                    // Autoplay blocked, try to play
+                    bgMusic.play().then(() => {
+                        musicMuted = true;
+                        showMusicHint();
+                    }).catch(() => {
+                        console.log('Autoplay blocked, waiting for user interaction');
+                        showMusicHint();
+                    });
+                }
+            }, 500);
         }
 
         // Add click listener to music toggle button
@@ -1685,22 +1786,16 @@
             toggleMusic();
         });
 
-        // Try to play immediately when page loads
-        document.addEventListener('DOMContentLoaded', playMusic);
+        // Click on music hint to unmute
+        if (musicHint) {
+            musicHint.addEventListener('click', function(e) {
+                e.stopPropagation();  // Prevent triggering explosion
+                unmuteMusic();
+            });
+        }
 
-        // For mobile: try to play on touch/tap
-        document.addEventListener('touchstart', function() {
-            if (!musicPlaying) {
-                playMusic();
-            }
-        }, { once: true });
-
-        // Also try on any click if not played yet (backup for browser auto-play policies)
-        document.addEventListener('click', function() {
-            if (!musicPlaying) {
-                playMusic();
-            }
-        }, { once: true });
+        // Check music status when page loads
+        document.addEventListener('DOMContentLoaded', checkMusicStatus);
 
         // Start animation
         animate();
